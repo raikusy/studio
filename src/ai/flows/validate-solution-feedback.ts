@@ -35,7 +35,12 @@ const validateSolutionFlow = ai.defineFlow(
     outputSchema: ValidateSolutionOutputSchema,
   },
   async (input) => {
-    const {output} = await prompt(input);
+     const {output} = await ai.generate({
+        prompt: prompt.prompt,
+        model: 'googleai/gemini-2.0-flash',
+        input,
+        output: { schema: prompt.output.schema },
+      });
     if (!output) {
       throw new Error("Failed to get validation feedback from the AI.");
     }
