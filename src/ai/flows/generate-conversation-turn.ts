@@ -13,7 +13,7 @@ import {
   GenerateConversationTurnOutputSchema,
   type GenerateConversationTurnOutput,
 } from '@/ai/schemas';
-import { addConversationTurn } from '@/lib/firebase/firestore';
+// import { addConversationTurn } from '@/lib/firebase/firestore';
 
 export async function generateConversationTurn(
   input: GenerateConversationTurnInput
@@ -68,10 +68,10 @@ const generateConversationTurnFlow = ai.defineFlow(
       throw new Error("Failed to generate a response from the AI.");
     }
 
-    await addConversationTurn(input.challengeId, {
-      sender: input.currentSpeaker,
-      content: output.response,
-    });
+    // await addConversationTurn(input.challengeId, {
+    //   sender: input.currentSpeaker,
+    //   content: output.response,
+    // });
     
     return output;
   }
