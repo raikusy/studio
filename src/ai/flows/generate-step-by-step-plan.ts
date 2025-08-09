@@ -3,22 +3,15 @@
  * @fileOverview Generates a step-by-step plan for solving a given problem using AI.
  *
  * - generateStepByStepPlan - A function that generates the step-by-step plan.
- * - GenerateStepByStepPlanInput - The input type for the generateStepByStepPlan function.
- * - GenerateStepByStepPlanOutput - The return type for the generateStepByStepPlan function.
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
-
-const GenerateStepByStepPlanInputSchema = z.object({
-  problemDescription: z.string().describe('The description of the problem to solve.'),
-});
-export type GenerateStepByStepPlanInput = z.infer<typeof GenerateStepByStepPlanInputSchema>;
-
-const GenerateStepByStepPlanOutputSchema = z.object({
-  plan: z.array(z.string()).describe('An array of steps to solve the problem.'),
-});
-export type GenerateStepByStepPlanOutput = z.infer<typeof GenerateStepByStepPlanOutputSchema>;
+import {
+  GenerateStepByStepPlanInputSchema,
+  type GenerateStepByStepPlanInput,
+  GenerateStepByStepPlanOutputSchema,
+  type GenerateStepByStepPlanOutput,
+} from '@/ai/schemas';
 
 export async function generateStepByStepPlan(
   input: GenerateStepByStepPlanInput

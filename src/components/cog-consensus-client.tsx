@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useTransition, useEffect, useRef } from 'react';
-import { getStepByStepPlan, getSolutionFeedback } from '@/lib/actions';
+import { useState, useTransition, useEffect, useRef, useCallback } from 'react';
+import { getStepByStepPlan, getSolutionFeedback, getConversationTurn } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { BrainCircuit, CheckCircle2, Loader2, Play, Square, ThumbsUp, Undo2, User, Bot, Sparkles } from 'lucide-react';
+import { BrainCircuit, CheckCircle2, Loader2, Play, Square, Undo2, User, Bot, Sparkles } from 'lucide-react';
+import { type GenerateConversationTurnInput } from '@/ai/schemas';
 
 type AppState = 'IDLE' | 'ANALYZING' | 'PLAN_READY' | 'CHATTING' | 'VALIDATING' | 'COMPLETE' | 'STOPPED';
 type ConversationTurn = {
@@ -36,61 +37,101 @@ export function CogConsensusClient() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  const conversationStateRef = useRef(conversation);
+
+  // Using refs to hold the latest state for use in async operations and timeouts
+  const conversationRef = useRef(conversation);
+  const currentStepRef = useRef(currentStep);
+  const planRef = useRef(plan);
+  const problemRef = useRef(problem);
+  const appStateRef = useRef(appState);
 
   useEffect(() => {
-    conversationStateRef.current = conversation;
+    conversationRef.current = conversation;
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
   }, [conversation]);
 
   useEffect(() => {
-    let conversationTimeout: NodeJS.Timeout;
-    if (appState === 'CHATTING' && plan) {
-      const runConversation = (stepIndex: number) => {
-        if (stepIndex >= plan.length) {
-          const solution = conversationStateRef.current.map(turn => turn.rawContent).join('\n\n');
-          setFinalSolution(solution);
-          setAppState('VALIDATING');
-          return;
-        }
-        setCurrentStep(stepIndex);
-        conversationTimeout = setTimeout(() => {
-          const analystContent = `For step "${plan[stepIndex]}", my analysis suggests we should define the primary components and data flow before implementation. We need to ensure scalability and maintainability.`;
-          const analystMessage: ConversationTurn = {
-            sender: ROLES.analyst.name,
-            avatar: ROLES.analyst.avatar,
-            avatarHint: ROLES.analyst.hint,
-            content: <>For step <strong>{`"${plan[stepIndex]}"`}</strong>, my analysis suggests we should define the primary components and data flow before implementation. We need to ensure scalability and maintainability.</>,
-            rawContent: analystContent,
-          };
-          setConversation(prev => [...prev, analystMessage]);
-          conversationTimeout = setTimeout(() => {
-            const engineerContent = `Acknowledged. I will now proceed with the implementation for "${plan[stepIndex]}", focusing on creating a modular and efficient structure as you suggested.`;
-            const engineerMessage: ConversationTurn = {
-              sender: ROLES.engineer.name,
-              avatar: ROLES.engineer.avatar,
-              avatarHint: ROLES.engineer.hint,
-              content: <>Acknowledged. I will now proceed with the implementation for <strong>{`"${plan[stepIndex]}"`}</strong>, focusing on creating a modular and efficient structure as you suggested.</>,
-              rawContent: engineerContent,
-            };
-            setConversation(prev => [...prev, engineerMessage]);
-            if (appState === 'CHATTING') runConversation(stepIndex + 1);
-          }, 2000);
-        }, 2000);
-      };
-      runConversation(0);
-    }
-    return () => clearTimeout(conversationTimeout);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appState, plan]);
+    currentStepRef.current = currentStep;
+  }, [currentStep]);
 
   useEffect(() => {
-    if (appState === 'VALIDATING' && finalSolution && plan && problem) {
+    planRef.current = plan;
+  }, [plan]);
+  
+  useEffect(() => {
+    problemRef.current = problem;
+  }, [problem]);
+
+  useEffect(() => {
+    appStateRef.current = appState;
+  }, [appState]);
+
+  const handleRunConversation = useCallback(async (stepIndex: number, turnSpeaker: 'Analyst AI' | 'Engineer AI') => {
+    if (appStateRef.current !== 'CHATTING') return;
+
+    const currentPlan = planRef.current;
+    if (!currentPlan || stepIndex >= currentPlan.length) {
+      setAppState('VALIDATING');
+      return;
+    }
+    
+    setCurrentStep(stepIndex);
+
+    try {
+        const turnInput: GenerateConversationTurnInput = {
+            problemDescription: problemRef.current,
+            plan: currentPlan,
+            currentStep: currentPlan[stepIndex],
+            conversationHistory: conversationRef.current.map(t => ({sender: t.sender, content: t.rawContent })),
+            currentSpeaker: turnSpeaker,
+        };
+        const result = await getConversationTurn(turnInput);
+        
+        const roleInfo = turnSpeaker === ROLES.analyst.name ? ROLES.analyst : ROLES.engineer;
+        
+        const newTurn: ConversationTurn = {
+            sender: turnSpeaker,
+            avatar: roleInfo.avatar,
+            avatarHint: roleInfo.hint,
+            content: result.response,
+            rawContent: result.response,
+        };
+        
+        setConversation(prev => [...prev, newTurn]);
+
+        // Alternate speaker and move to next step if engineer just spoke
+        const nextSpeaker = turnSpeaker === ROLES.analyst.name ? ROLES.engineer.name : ROLES.analyst.name;
+        const nextStepIndex = turnSpeaker === ROLES.engineer.name ? stepIndex + 1 : stepIndex;
+       
+        // Add a delay before the next turn for more natural pacing
+        setTimeout(() => handleRunConversation(nextStepIndex, nextSpeaker), 1000);
+
+    } catch(error) {
+        toast({ variant: 'destructive', title: 'Conversation Error', description: (error as Error).message });
+        setAppState('STOPPED');
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    if (appState === 'CHATTING' && !isPending) {
+      const lastSpeaker = conversation.length > 0 ? conversation[conversation.length - 1].sender : ROLES.engineer.name;
+      const nextSpeaker = lastSpeaker === ROLES.engineer.name ? ROLES.analyst.name : ROLES.engineer.name;
+      handleRunConversation(currentStep, nextSpeaker);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appState, isPending]);
+
+  useEffect(() => {
+    if (appState === 'VALIDATING' && plan && problem) {
       startTransition(async () => {
         try {
-          const result = await getSolutionFeedback({ finalSolution, problemDescription: problem, stepByStepPlan: plan });
+          const finalConversation = conversationRef.current;
+          const solution = finalConversation.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
+          setFinalSolution(solution);
+
+          const result = await getSolutionFeedback({ finalSolution: solution, problemDescription: problem, stepByStepPlan: plan });
           setFeedback(result.feedback);
           setAppState('COMPLETE');
         } catch (error) {
@@ -99,7 +140,7 @@ export function CogConsensusClient() {
         }
       });
     }
-  }, [appState, finalSolution, plan, problem, toast]);
+  }, [appState, plan, problem, toast]);
 
   const handleProblemSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,6 +153,7 @@ export function CogConsensusClient() {
     setConversation([]);
     setFinalSolution(null);
     setFeedback(null);
+    setCurrentStep(0);
     startTransition(async () => {
       try {
         const result = await getStepByStepPlan({ problemDescription: problem });
@@ -124,9 +166,15 @@ export function CogConsensusClient() {
     });
   };
 
-  const handleStartConversation = () => setAppState('CHATTING');
+  const handleStartConversation = () => {
+    setConversation([]);
+    setCurrentStep(0);
+    setAppState('CHATTING');
+  }
+
   const handleStopConversation = () => setAppState('STOPPED');
   const handleResumeConversation = () => setAppState('CHATTING');
+  
   const handleReset = () => {
     setAppState('IDLE');
     setProblem('');
@@ -182,15 +230,15 @@ export function CogConsensusClient() {
               {plan?.map((step, index) => (
                 <li key={index} className="flex items-start gap-3 text-sm">
                   <div>
-                    {appState === 'CHATTING' && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" />}
-                    {appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" />}
-                    {(appState !== 'CHATTING' || index > currentStep) && (
+                    { (appState === 'CHATTING' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
+                    { appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" /> }
+                    { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep)) && (
                       <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted`}>
                          <span className="text-xs font-bold text-muted-foreground">{index + 1}</span>
                       </div>
                     )}
                   </div>
-                  <span className={`flex-1 ${index < currentStep ? 'line-through text-muted-foreground' : ''}`}>{step}</span>
+                  <span className={`flex-1 ${(appState === 'COMPLETE' || (appState !== 'IDLE' && appState !== 'ANALYZING' && index < currentStep)) ? 'line-through text-muted-foreground' : ''}`}>{step}</span>
                 </li>
               ))}
             </ul>

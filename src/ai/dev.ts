@@ -1,5 +1,6 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/validate-solution-feedback.ts';
-import '@/ai/flows/generate-step-by-step-plan.ts';
+import './flows/generate-step-by-step-plan';
+import './flows/generate-conversation-turn';
+import './flows/validate-solution-feedback';
