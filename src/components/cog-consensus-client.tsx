@@ -123,14 +123,20 @@ export function CogConsensusClient() {
     }
   }, [toast]);
 
+  const runConversationFlow = useCallback(() => {
+    const lastSpeaker = conversationRef.current.length > 0 ? conversationRef.current[conversationRef.current.length - 1].sender : ROLES.engineer.name;
+    const nextSpeaker = lastSpeaker === ROLES.engineer.name ? ROLES.analyst.name : ROLES.engineer.name;
+    handleRunConversation(currentStepRef.current, nextSpeaker);
+  }, [handleRunConversation]);
+
   useEffect(() => {
     if (appState === 'CHATTING' && !isPending && !stopConversationRef.current) {
-        const lastSpeaker = conversation.length > 0 ? conversation[conversation.length - 1].sender : ROLES.engineer.name;
-        const nextSpeaker = lastSpeaker === ROLES.engineer.name ? ROLES.analyst.name : ROLES.engineer.name;
-        handleRunConversation(currentStep, nextSpeaker);
+      runConversationFlow();
     }
+  // We only want this to run when appState changes to 'CHATTING', or when resuming.
+  // Other dependencies are handled via refs and the recursive nature of `handleRunConversation`.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appState, isPending, currentStep]);
+  }, [appState, isPending]);
 
   const handleValidateSolution = () => {
     if (appState === 'SOLUTION_READY' && plan && problem && finalSolution) {
@@ -229,10 +235,10 @@ export function CogConsensusClient() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
       {/* Left Column */}
-      <div className="lg:col-span-1 flex flex-col h-full">
-        <Card className="flex-grow flex flex-col overflow-hidden">
+      <div className="lg:col-span-1 flex flex-col">
+        <Card className="flex-grow flex flex-col">
           <CardHeader>
             <CardTitle>Problem & Plan</CardTitle>
             <CardDescription>The AI-generated plan to solve the problem.</CardDescription>
@@ -261,33 +267,33 @@ export function CogConsensusClient() {
               </ul>
             </CardContent>
           </ScrollArea>
+           <div className="flex-shrink-0 p-6 pt-0">
+            {appState === 'PLAN_READY' && (
+              <Button onClick={handleStartConversation} className="w-full" size="lg">
+                <Play /> Start Conversation
+              </Button>
+            )}
+            {(appState === 'CHATTING' || appState === 'STOPPED') && (
+              <Button onClick={appState === 'CHATTING' ? handleStopConversation : handleResumeConversation} className="w-full" variant="outline">
+                {appState === 'CHATTING' ? <><Square/> Stop</> : <><Play/> Resume</>}
+              </Button>
+            )}
+            {appState === 'SOLUTION_READY' && (
+              <Button onClick={handleValidateSolution} className="w-full" size="lg" disabled={isPending}>
+                {isPending ? <><Loader2 className="animate-spin" /> Validating...</> : <><CheckCircle2 /> Validate Solution</>}
+              </Button>
+            )}
+            {(appState === 'COMPLETE') && (
+              <Button onClick={handleReset} className="w-full">
+                <Undo2 /> Start Over
+              </Button>
+            )}
+          </div>
         </Card>
-        <div className="flex-shrink-0 pt-6">
-          {appState === 'PLAN_READY' && (
-            <Button onClick={handleStartConversation} className="w-full" size="lg">
-              <Play /> Start Conversation
-            </Button>
-          )}
-          {(appState === 'CHATTING' || appState === 'STOPPED') && (
-            <Button onClick={appState === 'CHATTING' ? handleStopConversation : handleResumeConversation} className="w-full" variant="outline">
-              {appState === 'CHATTING' ? <><Square/> Stop</> : <><Play/> Resume</>}
-            </Button>
-          )}
-          {appState === 'SOLUTION_READY' && (
-            <Button onClick={handleValidateSolution} className="w-full" size="lg" disabled={isPending}>
-              {isPending ? <><Loader2 className="animate-spin" /> Validating...</> : <><CheckCircle2 /> Validate Solution</>}
-            </Button>
-          )}
-          {(appState === 'COMPLETE') && (
-            <Button onClick={handleReset} className="w-full">
-              <Undo2 /> Start Over
-            </Button>
-          )}
-        </div>
       </div>
 
       {/* Right Column */}
-      <div className="lg:col-span-2 flex flex-col h-full">
+      <div className="lg:col-span-2 flex flex-col min-h-0">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>{appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE' ? 'Final Solution' : 'Collaborative Chat'}</CardTitle>
@@ -302,23 +308,15 @@ export function CogConsensusClient() {
              <ScrollArea className="h-full w-full pr-4">
                <div ref={chatContainerRef} className="space-y-6">
                 {appState !== 'SOLUTION_READY' && appState !== 'VALIDATING' && appState !== 'COMPLETE' && conversation.map((turn, index) => (
-                  <div key={index} className={`flex items-start gap-3 ${turn.sender === ROLES.engineer.name ? 'justify-end' : ''}`}>
-                    {turn.sender === ROLES.analyst.name && (
-                      <Avatar>
-                        <AvatarImage src={turn.avatar} alt={turn.sender} data-ai-hint={turn.avatarHint} />
-                        <AvatarFallback><Bot /></AvatarFallback>
-                      </Avatar>
-                    )}
+                  <div key={index} className={`flex items-start gap-3 ${turn.sender === ROLES.engineer.name ? 'flex-row-reverse' : ''}`}>
+                    <Avatar>
+                      <AvatarImage src={turn.avatar} alt={turn.sender} data-ai-hint={turn.avatarHint} />
+                      <AvatarFallback>{turn.sender === ROLES.analyst.name ? <Bot /> : <User/>}</AvatarFallback>
+                    </Avatar>
                     <div className={`rounded-lg p-3 max-w-lg ${turn.sender === ROLES.analyst.name ? 'bg-muted' : 'bg-primary text-primary-foreground'}`}>
                       <p className="font-bold text-sm mb-1">{turn.sender}</p>
-                      <p className="text-sm">{turn.content}</p>
+                      <p className="text-sm whitespace-pre-wrap">{turn.content}</p>
                     </div>
-                    {turn.sender === ROLES.engineer.name && (
-                      <Avatar>
-                        <AvatarImage src={turn.avatar} alt={turn.sender} data-ai-hint={turn.avatarHint} />
-                        <AvatarFallback><User /></AvatarFallback>
-                      </Avatar>
-                    )}
                   </div>
                 ))}
                  {(appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && finalSolution && (
@@ -338,14 +336,16 @@ export function CogConsensusClient() {
         </Card>
         
         {appState === 'COMPLETE' && feedback && (
-          <Card className="flex-shrink-0 mt-6">
+          <Card className="flex-shrink-0 mt-6 max-h-60">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Sparkles className="text-accent" />Solution Validation & Feedback</CardTitle>
               <CardDescription>A third AI model has reviewed the final solution.</CardDescription>
             </CardHeader>
-            <CardContent className="prose prose-sm max-w-none dark:prose-invert">
-                <p>{feedback}</p>
-            </CardContent>
+            <ScrollArea>
+              <CardContent className="prose prose-sm max-w-none dark:prose-invert">
+                  <p>{feedback}</p>
+              </CardContent>
+            </ScrollArea>
           </Card>
         )}
       </div>
