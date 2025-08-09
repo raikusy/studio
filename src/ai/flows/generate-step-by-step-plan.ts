@@ -10,9 +10,8 @@ import {
   GenerateStepByStepPlanInputSchema,
   type GenerateStepByStepPlanInput,
   GenerateStepByStepPlanOutputSchema,
+  type GenerateStepByStepPlanOutput,
 } from '@/ai/schemas';
-import { createChallenge } from '@/lib/firebase/firestore';
-import { z } from 'zod';
 
 const prompt = ai.definePrompt({
   name: 'generateStepByStepPlanPrompt',
@@ -42,11 +41,6 @@ export const generateStepByStepPlanFlow = ai.defineFlow(
 
 export async function generateStepByStepPlan(
   input: GenerateStepByStepPlanInput
-) {
-  const result = await generateStepByStepPlanFlow(input);
-  const challengeId = await createChallenge({
-    problem: input.problemDescription,
-    plan: result.plan
-  });
-  return { challengeId };
+): Promise<GenerateStepByStepPlanOutput> {
+  return generateStepByStepPlanFlow(input);
 }

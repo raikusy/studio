@@ -17,6 +17,7 @@ import {
   ValidateSolutionInputSchema,
   type ValidateSolutionInput,
 } from '@/ai/schemas';
+import { createChallenge } from './firebase/firestore';
 
 export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
   const validatedFields = GenerateStepByStepPlanInputSchema.safeParse(values);
@@ -27,10 +28,14 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
 
   try {
     const result = await generateStepByStepPlan(validatedFields.data);
-    if (!result || !result.challengeId) {
+    if (!result || !result.plan) {
       throw new Error("The AI could not generate a plan. Please try rephrasing your problem.");
     }
-    return result;
+    const challengeId = await createChallenge({
+        problem: validatedFields.data.problemDescription,
+        plan: result.plan
+    });
+    return { challengeId };
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
     throw new Error("An unexpected error has occurred from the server.");
