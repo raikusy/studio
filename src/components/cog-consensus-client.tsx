@@ -11,8 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { BrainCircuit, CheckCircle2, Loader2, Play, Square, Undo2, User, Bot, Sparkles } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { type Challenge, type ConversationTurn } from '@/lib/types';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/firebase';
+// Firestore realtime listener removed. We rely on optimistic updates driven by server actions.
 import { useRouter } from 'next/navigation';
 
 
@@ -34,20 +33,7 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const stopConversationRef = useRef(false);
 
-  useEffect(() => {
-    const unsub = onSnapshot(doc(db, "challenges", initialChallenge.id), (doc) => {
-        const data = doc.data();
-        if (data) {
-            const updatedChallenge = {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt.toDate(),
-            } as Challenge;
-            setChallenge(updatedChallenge);
-        }
-    });
-    return () => unsub();
-  }, [initialChallenge.id]);
+  // No realtime DB updates; actions update state locally
   
   useEffect(() => {
     if (challenge.feedback) {
@@ -95,12 +81,15 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
             conversationHistory: challenge.conversation.map(t => `${t.sender}: ${t.content}`),
             currentSpeaker: turnSpeaker,
         };
-        // The result will be written to firestore which will trigger a state update
-        await getConversationTurn(turnInput);
+        const result = await getConversationTurn(turnInput);
+        setChallenge((c) => ({
+          ...c,
+          conversation: [...c.conversation, { sender: turnSpeaker, content: result.response }],
+        }));
         
-        const nextSpeaker = turnSpeaker === ROLES.analyst.name ? ROLES.engineer.name : ROLES.analyst.name;
+        const nextSpeaker: 'Analyst AI' | 'Engineer AI' = turnSpeaker === ROLES.analyst.name ? 'Engineer AI' : 'Analyst AI';
         const nextStepIndex = turnSpeaker === ROLES.engineer.name ? stepIndex + 1 : stepIndex;
-       
+
         setTimeout(() => handleRunConversation(nextStepIndex, nextSpeaker), 1000);
 
     } catch(error) {
@@ -122,8 +111,8 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
   useEffect(() => {
     if (appState === 'CHATTING' && !stopConversationRef.current) {
         const lastTurn = challenge.conversation[challenge.conversation.length - 1];
-        const lastSpeaker = lastTurn ? lastTurn.sender : ROLES.engineer.name;
-        const nextSpeaker = lastSpeaker === ROLES.engineer.name ? ROLES.analyst.name : ROLES.engineer.name;
+        const lastSpeaker: 'Analyst AI' | 'Engineer AI' = lastTurn ? lastTurn.sender : 'Engineer AI';
+        const nextSpeaker: 'Analyst AI' | 'Engineer AI' = lastSpeaker === 'Engineer AI' ? 'Analyst AI' : 'Engineer AI';
         
         let initialStep = 0;
         if(lastSpeaker === ROLES.engineer.name) {
@@ -149,13 +138,13 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
             return;
           }
 
-          await getSolutionFeedback({ 
+          const result = await getSolutionFeedback({ 
               challengeId: challenge.id,
               finalSolution: challenge.finalSolution,
               problemDescription: challenge.problem,
               stepByStepPlan: challenge.plan
           });
-          // State will update via Firestore listener
+          setChallenge((c) => ({ ...c, feedback: result.feedback }));
         } catch (error) {
           toast({ variant: 'destructive', title: 'Validation Failed', description: (error as Error).message });
           setAppState('SOLUTION_READY');

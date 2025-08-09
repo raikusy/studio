@@ -17,7 +17,7 @@ import {
   ValidateSolutionInputSchema,
   type ValidateSolutionInput,
 } from '@/ai/schemas';
-import { createChallenge, updateChallenge, addConversationTurn } from './firebase/firestore';
+import { createChallenge, updateChallenge, addConversationTurn } from '@/lib/repositories/challenges';
 
 export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
   const validatedFields = GenerateStepByStepPlanInputSchema.safeParse(values);

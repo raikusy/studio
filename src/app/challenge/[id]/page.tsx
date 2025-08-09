@@ -1,28 +1,13 @@
 import { Header } from '@/components/header';
 import { CogConsensusClient } from '@/components/cog-consensus-client';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/firebase';
-import { Challenge } from '@/lib/types';
+import { type Challenge } from '@/lib/types';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 import { notFound } from 'next/navigation';
+import { getChallengeById } from '@/lib/repositories/challenges';
 
 async function getChallenge(id: string): Promise<Challenge | null> {
-    const docRef = doc(db, "challenges", id);
-    const docSnap = await getDoc(docRef);
-
-    if (!docSnap.exists()) {
-        return null;
-    }
-
-    const data = docSnap.data();
-    return {
-        id: docSnap.id,
-        problem: data.problem,
-        plan: data.plan,
-        conversation: data.conversation || [],
-        finalSolution: data.finalSolution || null,
-        feedback: data.feedback || null,
-        createdAt: data.createdAt.toDate(),
-    };
+  return getChallengeById(id);
 }
 
 

@@ -1,7 +1,8 @@
 import Link from 'next/link';
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 import { Header } from '@/components/header';
-import { db } from '@/lib/firebase/firebase';
-import { collection, getDocs, orderBy, query } from 'firebase/firestore';
+import { listChallenges } from '@/lib/repositories/challenges';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
@@ -9,16 +10,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { Challenge } from '@/lib/types';
 
 
-async function getChallenges() {
-  const challengesCol = query(collection(db, 'challenges'), orderBy('createdAt', 'desc'));
-  const challengeSnapshot = await getDocs(challengesCol);
-  const challengeList = challengeSnapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data(),
-    createdAt: doc.data().createdAt.toDate(),
-  } as Challenge));
-  return challengeList;
-}
+async function getChallenges(): Promise<Challenge[]> { return listChallenges(); }
 
 export default async function Home() {
   const challenges = await getChallenges();
