@@ -203,7 +203,7 @@ export function CogConsensusClient() {
   
   if (appState === 'IDLE' || appState === 'ANALYZING') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+      <div className="flex flex-col items-center justify-center h-full text-center">
         <Card className="w-full max-w-2xl shadow-lg">
           <CardHeader>
             <CardTitle className="text-2xl font-bold tracking-tight">Describe Your Challenge</CardTitle>
@@ -230,14 +230,14 @@ export function CogConsensusClient() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <aside className="lg:col-span-1 space-y-6">
-        <Card>
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full">
+      <aside className="lg:col-span-1 flex flex-col space-y-6">
+        <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>Problem & Plan</CardTitle>
             <CardDescription>The AI-generated plan to solve the problem.</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex-grow overflow-y-auto">
             <p className="font-semibold text-sm mb-2 text-primary">Problem:</p>
             <p className="text-muted-foreground text-sm mb-4">{problem}</p>
             <Separator />
@@ -249,7 +249,7 @@ export function CogConsensusClient() {
                     { (appState === 'CHATTING' || appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
                     { appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" /> }
                     { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep) || appState === 'SOLUTION_READY') && (
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted`}>
+                      <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted flex-shrink-0`}>
                          <span className="text-xs font-bold text-muted-foreground">{index + 1}</span>
                       </div>
                     )}
@@ -260,30 +260,32 @@ export function CogConsensusClient() {
             </ul>
           </CardContent>
         </Card>
-        {appState === 'PLAN_READY' && (
-          <Button onClick={handleStartConversation} className="w-full" size="lg">
-            <Play /> Start Conversation
-          </Button>
-        )}
-         {(appState === 'CHATTING' || appState === 'STOPPED') && (
-           <Button onClick={appState === 'CHATTING' ? handleStopConversation : handleResumeConversation} className="w-full" variant="outline">
-             {appState === 'CHATTING' ? <><Square/> Stop</> : <><Play/> Resume</>}
-           </Button>
-         )}
-        {appState === 'SOLUTION_READY' && (
-          <Button onClick={handleValidateSolution} className="w-full" size="lg" disabled={isPending}>
-            {isPending ? <><Loader2 className="animate-spin" /> Validating...</> : <><CheckCircle2 /> Validate Solution</>}
-          </Button>
-        )}
-        {(appState === 'COMPLETE') && (
-          <Button onClick={handleReset} className="w-full">
-            <Undo2 /> Start Over
-          </Button>
-        )}
+        <div className="flex-shrink-0">
+          {appState === 'PLAN_READY' && (
+            <Button onClick={handleStartConversation} className="w-full" size="lg">
+              <Play /> Start Conversation
+            </Button>
+          )}
+          {(appState === 'CHATTING' || appState === 'STOPPED') && (
+            <Button onClick={appState === 'CHATTING' ? handleStopConversation : handleResumeConversation} className="w-full" variant="outline">
+              {appState === 'CHATTING' ? <><Square/> Stop</> : <><Play/> Resume</>}
+            </Button>
+          )}
+          {appState === 'SOLUTION_READY' && (
+            <Button onClick={handleValidateSolution} className="w-full" size="lg" disabled={isPending}>
+              {isPending ? <><Loader2 className="animate-spin" /> Validating...</> : <><CheckCircle2 /> Validate Solution</>}
+            </Button>
+          )}
+          {(appState === 'COMPLETE') && (
+            <Button onClick={handleReset} className="w-full">
+              <Undo2 /> Start Over
+            </Button>
+          )}
+        </div>
       </aside>
 
-      <div className="lg:col-span-2 space-y-6">
-        <Card>
+      <div className="lg:col-span-2 flex flex-col space-y-6 h-full">
+        <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>{appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE' ? 'Final Solution' : 'Collaborative Chat'}</CardTitle>
             <CardDescription>
@@ -293,8 +295,8 @@ export function CogConsensusClient() {
               }
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-[400px] w-full pr-4">
+          <CardContent className="flex-grow overflow-hidden">
+            <ScrollArea className="h-full w-full pr-4">
                <div ref={chatContainerRef} className="space-y-6">
                 {appState !== 'SOLUTION_READY' && appState !== 'VALIDATING' && appState !== 'COMPLETE' && conversation.map((turn, index) => (
                   <div key={index} className={`flex items-start gap-3 ${turn.sender === ROLES.engineer.name ? 'justify-end' : ''}`}>
@@ -333,7 +335,7 @@ export function CogConsensusClient() {
         </Card>
         
         {appState === 'COMPLETE' && feedback && (
-          <Card>
+          <Card className="flex-shrink-0">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Sparkles className="text-accent" />Solution Validation & Feedback</CardTitle>
               <CardDescription>A third AI model has reviewed the final solution.</CardDescription>
