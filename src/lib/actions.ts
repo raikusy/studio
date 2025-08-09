@@ -39,7 +39,7 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
     return { challengeId };
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
-    throw new Error("An unexpected error has occurred from the server");
+    throw new Error(JSON.stringify(error));
   }
 }
 
