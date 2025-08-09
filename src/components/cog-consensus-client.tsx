@@ -80,11 +80,11 @@ export function CogConsensusClient() {
     setCurrentStep(stepIndex);
 
     try {
-        const turnInput: GenerateConversationTurnInput = {
+        const turnInput: Omit<GenerateConversationTurnInput, 'conversationHistory'> & { conversationHistory: string[] } = {
             problemDescription: problemRef.current,
             plan: currentPlan,
             currentStep: currentPlan[stepIndex],
-            conversationHistory: conversationRef.current.map(t => ({sender: t.sender, content: t.rawContent })),
+            conversationHistory: conversationRef.current.map(t => `${t.sender}: ${t.rawContent}`),
             currentSpeaker: turnSpeaker,
         };
         const result = await getConversationTurn(turnInput);
@@ -130,6 +130,12 @@ export function CogConsensusClient() {
           const finalConversation = conversationRef.current;
           const solution = finalConversation.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
           setFinalSolution(solution);
+
+          if (!solution) {
+            toast({ variant: 'destructive', title: 'Validation Failed', description: "The conversation was empty and could not be validated." });
+            setAppState('PLAN_READY');
+            return;
+          }
 
           const result = await getSolutionFeedback({ finalSolution: solution, problemDescription: problem, stepByStepPlan: plan });
           setFeedback(result.feedback);

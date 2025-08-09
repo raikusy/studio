@@ -38,7 +38,7 @@ The conversation is currently focused on this step: "{{{currentStep}}}"
 
 Here is the conversation history so far:
 {{#each conversationHistory}}
-**{{sender}}**: {{content}}
+{{this}}
 {{/each}}
 
 As the **{{{currentSpeaker}}}**, generate a concise, relevant, and helpful response to continue the discussion on the current step.

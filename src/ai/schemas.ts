@@ -32,13 +32,8 @@ export const GenerateConversationTurnInputSchema = z.object({
     .string()
     .describe('The specific step in the plan being discussed.'),
   conversationHistory: z
-    .array(
-      z.object({
-        sender: z.string(),
-        content: z.string(),
-      })
-    )
-    .describe('The history of the conversation so far.'),
+    .array(z.string())
+    .describe('The history of the conversation so far, with each entry formatted as "Sender: Content"'),
   currentSpeaker: z
     .enum(['Analyst AI', 'Engineer AI'])
     .describe('The AI agent whose turn it is to speak.'),
