@@ -17,7 +17,7 @@ import {
   ValidateSolutionInputSchema,
   type ValidateSolutionInput,
 } from '@/ai/schemas';
-// import { createChallenge } from './firebase/firestore';
+import { createChallenge, updateChallenge, addConversationTurn } from './firebase/firestore';
 
 export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
   const validatedFields = GenerateStepByStepPlanInputSchema.safeParse(values);
@@ -27,24 +27,16 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
   }
 
   try {
-    const result = await generateStepByStepPlan(validatedFields.data);
+    const result = await generateStepByStep-by-step-plan(validatedFields.data);
     if (!result || !result.plan) {
       throw new Error("The AI could not generate a plan. Please try rephrasing your problem.");
     }
-
-    // Since we are not creating a challenge, we can't get an ID.
-    // Let's log the plan to the console to verify the AI part works.
-    console.log("Generated Plan:", result.plan);
     
-    // We'll return a dummy ID for now so the UI doesn't completely break.
-    // The redirect will fail, but we can check the browser console and server logs.
-    return { challengeId: "test-id-123" };
-    
-    // const challengeId = await createChallenge({
-    //     problem: validatedFields.data.problemDescription,
-    //     plan: result.plan
-    // });
-    // return { challengeId };
+    const challengeId = await createChallenge({
+        problem: validatedFields.data.problemDescription,
+        plan: result.plan
+    });
+    return { challengeId };
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
     throw new Error("An unexpected error has occurred from the server.");
@@ -63,6 +55,12 @@ export async function getSolutionFeedback(values: ValidateSolutionInput) {
      if (!result || !result.feedback) {
       throw new Error("The AI could not provide feedback. Please try again.");
     }
+
+    await updateChallenge(validatedFields.data.challengeId, {
+      feedback: result.feedback,
+      finalSolution: validatedFields.data.finalSolution,
+    });
+
     return result;
   } catch (error) {
     console.error("Error in getSolutionFeedback:", error);
@@ -85,6 +83,12 @@ export async function getConversationTurn(values: GenerateConversationTurnInput)
     if (!result || !result.response) {
       throw new Error("The AI could not generate a response.");
     }
+
+    await addConversationTurn(validatedFields.data.challengeId, {
+      sender: validatedFields.data.currentSpeaker,
+      content: result.response,
+    });
+
     return result;
   } catch (error) {
     console.error("Error in getConversationTurn:", error);
