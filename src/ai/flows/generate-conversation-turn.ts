@@ -48,7 +48,7 @@ As the **{{{currentSpeaker}}}**, generate a concise, relevant, and helpful respo
 
 Do not repeat previous points. Your response should directly address the current step and move the conversation forward. Generate only your response.
 `,
-  model: 'googleai/gemini-1.5-flash',
+  model: 'googleai/gemini-2.5-flash',
 });
 
 const generateConversationTurnFlow = ai.defineFlow(

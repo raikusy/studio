@@ -36,23 +36,30 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
   // No realtime DB updates; actions update state locally
   
   useEffect(() => {
-    if (challenge.feedback) {
-        setAppState('COMPLETE');
-    } else if (challenge.finalSolution) {
-        setAppState('SOLUTION_READY');
-    } else if (challenge.conversation && challenge.conversation.length > 0) {
-        // This is tricky. We need to determine if we are stopped or chatting.
-        // For now, let's assume if there's a conversation, we can resume.
-        setAppState('STOPPED');
-    } else if (challenge.plan) {
-        setAppState('PLAN_READY');
-    } else {
-        setAppState('IDLE');
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
 
-    if (chatContainerRef.current) {
-        chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    // Avoid overriding an active chat run
+    if (appStateRef.current === 'CHATTING') return;
+
+    if (challenge.feedback) {
+      setAppState('COMPLETE');
+      return;
     }
+    if (challenge.finalSolution) {
+      setAppState('SOLUTION_READY');
+      return;
+    }
+    if (challenge.conversation && challenge.conversation.length > 0) {
+      setAppState('STOPPED');
+      return;
+    }
+    if (challenge.plan) {
+      setAppState('PLAN_READY');
+      return;
+    }
+    setAppState('IDLE');
   }, [challenge]);
 
   const handleRunConversation = useCallback(async (stepIndex: number, turnSpeaker: 'Analyst AI' | 'Engineer AI') => {
@@ -108,24 +115,7 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
     }
   }, [appState]);
 
-  useEffect(() => {
-    if (appState === 'CHATTING' && !stopConversationRef.current) {
-        const lastTurn = challenge.conversation[challenge.conversation.length - 1];
-        const lastSpeaker: 'Analyst AI' | 'Engineer AI' = lastTurn ? lastTurn.sender : 'Engineer AI';
-        const nextSpeaker: 'Analyst AI' | 'Engineer AI' = lastSpeaker === 'Engineer AI' ? 'Analyst AI' : 'Engineer AI';
-        
-        let initialStep = 0;
-        if(lastSpeaker === ROLES.engineer.name) {
-            // If engineer just spoke, we move to the next step.
-            const lastStepDiscussed = challenge.plan.indexOf(challenge.conversation[challenge.conversation.length - 2]?.content);
-            initialStep = currentStep + 1;
-        } else {
-            initialStep = currentStep;
-        }
-        
-        handleRunConversation(initialStep, nextSpeaker);
-    }
-  }, [appState, challenge.conversation, challenge.plan, currentStep, handleRunConversation]);
+  // Removed auto-loop based on conversation changes to prevent update feedback loops
 
   const handleValidateSolution = () => {
     if (appState === 'SOLUTION_READY' && challenge.plan && challenge.problem && challenge.finalSolution) {
@@ -156,12 +146,21 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
   const handleStartConversation = () => {
     setCurrentStep(0);
     setAppState('CHATTING');
+    appStateRef.current = 'CHATTING';
+    stopConversationRef.current = false;
+    handleRunConversation(0, 'Analyst AI');
   }
 
   const handleStopConversation = () => setAppState('STOPPED');
   const handleResumeConversation = () => {
     stopConversationRef.current = false;
     setAppState('CHATTING');
+    appStateRef.current = 'CHATTING';
+    const lastTurn = challenge.conversation[challenge.conversation.length - 1];
+    const lastSpeaker: 'Analyst AI' | 'Engineer AI' = lastTurn ? lastTurn.sender : 'Engineer AI';
+    const nextSpeaker: 'Analyst AI' | 'Engineer AI' = lastSpeaker === 'Engineer AI' ? 'Analyst AI' : 'Engineer AI';
+    const initialStep = lastSpeaker === ROLES.engineer.name ? currentStep + 1 : currentStep;
+    handleRunConversation(initialStep, nextSpeaker);
   }
   
   const handleReset = () => {
@@ -254,8 +253,8 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
                   </div>
                 ))}
                  {(appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && challenge.finalSolution && (
-                    <div className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap">
-                      {challenge.finalSolution}
+                    <div className="prose prose-sm max-w-none dark:prose-invert break-words whitespace-pre-wrap">
+                      <ReactMarkdown>{challenge.finalSolution}</ReactMarkdown>
                     </div>
                   )}
                  {appState === 'VALIDATING' && (
@@ -270,16 +269,18 @@ export function CogConsensusClient({ initialChallenge }: { initialChallenge: Cha
         </Card>
         
         {appState === 'COMPLETE' && challenge.feedback && (
-          <Card className="flex-shrink-0 mt-6 max-h-60">
+          <Card className="flex-shrink-0 mt-6">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Sparkles className="text-accent" />Solution Validation & Feedback</CardTitle>
               <CardDescription>A third AI model has reviewed the final solution.</CardDescription>
             </CardHeader>
-            <ScrollArea>
-              <CardContent className="prose prose-sm max-w-none dark:prose-invert">
+            <CardContent>
+              <ScrollArea className="h-[60vh]">
+                <div className="prose prose-sm max-w-none dark:prose-invert break-words whitespace-pre-wrap">
                   <ReactMarkdown>{challenge.feedback}</ReactMarkdown>
-              </CardContent>
-            </ScrollArea>
+                </div>
+              </ScrollArea>
+            </CardContent>
           </Card>
         )}
       </div>

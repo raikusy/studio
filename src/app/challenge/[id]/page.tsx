@@ -11,8 +11,9 @@ async function getChallenge(id: string): Promise<Challenge | null> {
 }
 
 
-export default async function ChallengePage({ params }: { params: { id: string } }) {
-  const challenge = await getChallenge(params.id);
+export default async function ChallengePage({ params }: { params: Promise<{ id: string }> }) {
+  const chellangeId = (await params).id
+  const challenge = await getChallenge(chellangeId);
 
   if (!challenge) {
     notFound();

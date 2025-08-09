@@ -22,7 +22,7 @@ const prompt = ai.definePrompt({
 Problem Description: {{{problemDescription}}}
 
 Step-by-step plan:`,
-  model: 'googleai/gemini-1.5-flash',
+  model: 'googleai/gemini-2.5-flash',
 });
 
 export const generateStepByStepPlanFlow = ai.defineFlow(
