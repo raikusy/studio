@@ -33,7 +33,7 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
     return result;
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
-    throw new Error("Failed to generate a step-by-step plan from AI.");
+    throw new Error("An unexpected error has occurred from the server.");
   }
 }
 

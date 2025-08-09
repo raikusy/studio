@@ -16,7 +16,9 @@ export type GenerateStepByStepPlanInput = z.infer<
 >;
 
 export const GenerateStepByStepPlanOutputSchema = z.object({
-  challengeId: z.string().describe('The ID of the newly created challenge document in Firestore.'),
+  plan: z
+    .array(z.string())
+    .describe('An array of steps to solve the problem.'),
 });
 export type GenerateStepByStepPlanOutput = z.infer<
   typeof GenerateStepByStepPlanOutputSchema
