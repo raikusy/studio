@@ -235,9 +235,9 @@ export function CogConsensusClient() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full h-full">
       {/* Left Column */}
-      <div className="lg:col-span-1 flex flex-col">
+      <div className="lg:col-span-1 flex flex-col h-full">
         <Card className="flex-grow flex flex-col">
           <CardHeader>
             <CardTitle>Problem & Plan</CardTitle>
@@ -293,7 +293,7 @@ export function CogConsensusClient() {
       </div>
 
       {/* Right Column */}
-      <div className="lg:col-span-2 flex flex-col min-h-0">
+      <div className="lg:col-span-2 flex flex-col h-full min-h-0">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>{appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE' ? 'Final Solution' : 'Collaborative Chat'}</CardTitle>
@@ -342,7 +342,7 @@ export function CogConsensusClient() {
               <CardDescription>A third AI model has reviewed the final solution.</CardDescription>
             </CardHeader>
             <ScrollArea>
-              <CardContent className="prose prose-sm max-w-none dark:prose-invert">
+              <CardContent className="prose prose-sm max-w-none dark:prose-invert whitespace-pre-wrap">
                   <p>{feedback}</p>
               </CardContent>
             </ScrollArea>
@@ -352,3 +352,5 @@ export function CogConsensusClient() {
     </div>
   );
 }
+
+    
