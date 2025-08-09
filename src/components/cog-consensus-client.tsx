@@ -36,8 +36,10 @@ export function CogConsensusClient() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const conversationStateRef = useRef(conversation);
 
   useEffect(() => {
+    conversationStateRef.current = conversation;
     if (chatContainerRef.current) {
       chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
     }
@@ -48,7 +50,7 @@ export function CogConsensusClient() {
     if (appState === 'CHATTING' && plan) {
       const runConversation = (stepIndex: number) => {
         if (stepIndex >= plan.length) {
-          const solution = conversation.map(turn => turn.rawContent).join('\n\n');
+          const solution = conversationStateRef.current.map(turn => turn.rawContent).join('\n\n');
           setFinalSolution(solution);
           setAppState('VALIDATING');
           return;
@@ -81,6 +83,7 @@ export function CogConsensusClient() {
       runConversation(0);
     }
     return () => clearTimeout(conversationTimeout);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appState, plan]);
 
   useEffect(() => {
