@@ -231,7 +231,7 @@ export function CogConsensusClient() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full">
       {/* Left Column */}
-      <div className="lg:col-span-1 flex flex-col space-y-6 h-full">
+      <div className="lg:col-span-1 flex flex-col h-full">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>Problem & Plan</CardTitle>
@@ -262,7 +262,7 @@ export function CogConsensusClient() {
             </CardContent>
           </ScrollArea>
         </Card>
-        <div className="flex-shrink-0">
+        <div className="flex-shrink-0 pt-6">
           {appState === 'PLAN_READY' && (
             <Button onClick={handleStartConversation} className="w-full" size="lg">
               <Play /> Start Conversation
@@ -287,7 +287,7 @@ export function CogConsensusClient() {
       </div>
 
       {/* Right Column */}
-      <div className="lg:col-span-2 flex flex-col space-y-6 h-full">
+      <div className="lg:col-span-2 flex flex-col h-full">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>{appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE' ? 'Final Solution' : 'Collaborative Chat'}</CardTitle>
@@ -338,7 +338,7 @@ export function CogConsensusClient() {
         </Card>
         
         {appState === 'COMPLETE' && feedback && (
-          <Card className="flex-shrink-0">
+          <Card className="flex-shrink-0 mt-6">
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Sparkles className="text-accent" />Solution Validation & Feedback</CardTitle>
               <CardDescription>A third AI model has reviewed the final solution.</CardDescription>
