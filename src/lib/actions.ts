@@ -27,7 +27,7 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
   }
 
   try {
-    const result = await generateStepByStep-by-step-plan(validatedFields.data);
+    const result = await generateStepByStepPlan(validatedFields.data);
     if (!result || !result.plan) {
       throw new Error("The AI could not generate a plan. Please try rephrasing your problem.");
     }
@@ -39,12 +39,12 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
     return { challengeId };
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
-    throw new Error("An unexpected error has occurred from the server.");
+    throw new Error(JSON.stringify(error, Object.getOwnPropertyNames(error)));
   }
 }
 
 export async function getSolutionFeedback(values: ValidateSolutionInput) {
-  const validatedFields = ValidateSolutionInputSchema.safeParse(values);
+  const validatedFields = ValidateSolution-inputSchema.safeParse(values);
 
   if (!validatedFields.success) {
     throw new Error("Invalid input for validation.");
