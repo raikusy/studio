@@ -38,7 +38,6 @@ export function CogConsensusClient() {
   const { toast } = useToast();
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
-  // Using refs to hold the latest state for use in async operations and timeouts
   const conversationRef = useRef(conversation);
   const currentStepRef = useRef(currentStep);
   const planRef = useRef(plan);
@@ -81,9 +80,11 @@ export function CogConsensusClient() {
 
     const currentPlan = planRef.current;
     if (!currentPlan || stepIndex >= currentPlan.length) {
-      const solution = conversationRef.current.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
-      setFinalSolution(solution);
-      setAppState('SOLUTION_READY');
+      startTransition(() => {
+        const solution = conversationRef.current.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
+        setFinalSolution(solution);
+        setAppState('SOLUTION_READY');
+      });
       return;
     }
     
@@ -111,11 +112,9 @@ export function CogConsensusClient() {
         
         setConversation(prev => [...prev, newTurn]);
 
-        // Alternate speaker and move to next step if engineer just spoke
         const nextSpeaker = turnSpeaker === ROLES.analyst.name ? ROLES.engineer.name : ROLES.analyst.name;
         const nextStepIndex = turnSpeaker === ROLES.engineer.name ? stepIndex + 1 : stepIndex;
        
-        // Add a delay before the next turn for more natural pacing
         setTimeout(() => handleRunConversation(nextStepIndex, nextSpeaker), 1000);
 
     } catch(error) {
@@ -131,7 +130,7 @@ export function CogConsensusClient() {
         handleRunConversation(currentStep, nextSpeaker);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appState, isPending]);
+  }, [appState, isPending, currentStep]);
 
   const handleValidateSolution = () => {
     if (appState === 'SOLUTION_READY' && plan && problem && finalSolution) {
@@ -231,34 +230,37 @@ export function CogConsensusClient() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 h-full">
-      <aside className="lg:col-span-1 flex flex-col space-y-6">
+      {/* Left Column */}
+      <div className="lg:col-span-1 flex flex-col space-y-6 h-full">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
             <CardTitle>Problem & Plan</CardTitle>
             <CardDescription>The AI-generated plan to solve the problem.</CardDescription>
           </CardHeader>
-          <CardContent className="flex-grow overflow-y-auto">
-            <p className="font-semibold text-sm mb-2 text-primary">Problem:</p>
-            <p className="text-muted-foreground text-sm mb-4">{problem}</p>
-            <Separator />
-            <p className="font-semibold text-sm my-2 text-primary">Plan:</p>
-            <ul className="space-y-3">
-              {plan?.map((step, index) => (
-                <li key={index} className="flex items-start gap-3 text-sm">
-                  <div>
-                    { (appState === 'CHATTING' || appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
-                    { appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" /> }
-                    { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep) || appState === 'SOLUTION_READY') && (
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted flex-shrink-0`}>
-                         <span className="text-xs font-bold text-muted-foreground">{index + 1}</span>
-                      </div>
-                    )}
-                  </div>
-                  <span className={`flex-1 ${(appState === 'COMPLETE' || (appState !== 'IDLE' && appState !== 'ANALYZING' && index < currentStep)) ? 'line-through text-muted-foreground' : ''}`}>{step}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
+          <ScrollArea className="flex-grow">
+            <CardContent>
+              <p className="font-semibold text-sm mb-2 text-primary">Problem:</p>
+              <p className="text-muted-foreground text-sm mb-4">{problem}</p>
+              <Separator />
+              <p className="font-semibold text-sm my-2 text-primary">Plan:</p>
+              <ul className="space-y-3">
+                {plan?.map((step, index) => (
+                  <li key={index} className="flex items-start gap-3 text-sm">
+                    <div>
+                      { (appState === 'CHATTING' || appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
+                      { appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" /> }
+                      { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep) || appState === 'SOLUTION_READY') && (
+                        <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted flex-shrink-0`}>
+                          <span className="text-xs font-bold text-muted-foreground">{index + 1}</span>
+                        </div>
+                      )}
+                    </div>
+                    <span className={`flex-1 ${(appState === 'COMPLETE' || (appState !== 'IDLE' && appState !== 'ANALYZING' && index < currentStep)) ? 'line-through text-muted-foreground' : ''}`}>{step}</span>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </ScrollArea>
         </Card>
         <div className="flex-shrink-0">
           {appState === 'PLAN_READY' && (
@@ -282,8 +284,9 @@ export function CogConsensusClient() {
             </Button>
           )}
         </div>
-      </aside>
+      </div>
 
+      {/* Right Column */}
       <div className="lg:col-span-2 flex flex-col space-y-6 h-full">
         <Card className="flex-grow flex flex-col overflow-hidden">
           <CardHeader>
@@ -296,7 +299,7 @@ export function CogConsensusClient() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex-grow overflow-hidden">
-            <ScrollArea className="h-full w-full pr-4">
+             <ScrollArea className="h-full w-full pr-4">
                <div ref={chatContainerRef} className="space-y-6">
                 {appState !== 'SOLUTION_READY' && appState !== 'VALIDATING' && appState !== 'COMPLETE' && conversation.map((turn, index) => (
                   <div key={index} className={`flex items-start gap-3 ${turn.sender === ROLES.engineer.name ? 'justify-end' : ''}`}>
