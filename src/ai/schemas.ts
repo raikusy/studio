@@ -16,9 +16,7 @@ export type GenerateStepByStepPlanInput = z.infer<
 >;
 
 export const GenerateStepByStepPlanOutputSchema = z.object({
-  plan: z
-    .array(z.string())
-    .describe('An array of steps to solve the problem.'),
+  challengeId: z.string().describe('The ID of the newly created challenge document in Firestore.'),
 });
 export type GenerateStepByStepPlanOutput = z.infer<
   typeof GenerateStepByStepPlanOutputSchema
@@ -26,6 +24,7 @@ export type GenerateStepByStepPlanOutput = z.infer<
 
 // Schema for generating a single conversation turn
 export const GenerateConversationTurnInputSchema = z.object({
+  challengeId: z.string().describe('The ID of the challenge document in Firestore.'),
   problemDescription: z.string().describe('The original problem description.'),
   plan: z.array(z.string()).describe('The step-by-step plan being executed.'),
   currentStep: z
@@ -51,6 +50,7 @@ export type GenerateConversationTurnOutput = z.infer<
 
 // Schema for validating the final solution
 export const ValidateSolutionInputSchema = z.object({
+  challengeId: z.string().describe('The ID of the challenge document in Firestore.'),
   finalSolution: z
     .string()
     .describe(

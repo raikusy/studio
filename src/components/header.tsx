@@ -5,8 +5,8 @@ import { Settings } from 'lucide-react';
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm mx-auto">
-      <div className="container flex h-16 items-center justify-between">
+    <header className="sticky top-0 z-50 w-full border-b bg-card/80 backdrop-blur-sm">
+      <div className="container flex h-16 items-center justify-between mx-auto">
         <Link href="/" className="flex items-center gap-2">
           <CogIcon className="h-7 w-7 text-primary" />
           <span className="text-xl font-bold tracking-tight text-foreground">

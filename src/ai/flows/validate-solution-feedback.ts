@@ -13,6 +13,7 @@ import {
   ValidateSolutionOutputSchema,
   type ValidateSolutionOutput,
 } from '@/ai/schemas';
+import { updateChallenge } from '@/lib/firebase/firestore';
 
 export async function validateSolution(
   input: ValidateSolutionInput
@@ -33,8 +34,17 @@ const validateSolutionFlow = ai.defineFlow(
     inputSchema: ValidateSolutionInputSchema,
     outputSchema: ValidateSolutionOutputSchema,
   },
-  async input => {
+  async (input) => {
     const {output} = await prompt(input);
-    return output!;
+    if (!output) {
+      throw new Error("Failed to get validation feedback from the AI.");
+    }
+    
+    await updateChallenge(input.challengeId, {
+      feedback: output.feedback,
+      finalSolution: input.finalSolution,
+    });
+
+    return output;
   }
 );

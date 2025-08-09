@@ -27,7 +27,7 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
 
   try {
     const result = await generateStepByStepPlan(validatedFields.data);
-    if (!result || !result.plan || result.plan.length === 0) {
+    if (!result || !result.challengeId) {
       throw new Error("The AI could not generate a plan. Please try rephrasing your problem.");
     }
     return result;
@@ -61,7 +61,9 @@ export async function getConversationTurn(values: GenerateConversationTurnInput)
   const validatedFields = GenerateConversationTurnInputSchema.safeParse(values);
 
   if (!validatedFields.success) {
-    throw new Error("Invalid input for conversation turn.");
+    const fieldErrors = validatedFields.error.flatten().fieldErrors;
+    const errorMessage = Object.values(fieldErrors).flat()[0] || "Invalid input for conversation turn.";
+    throw new Error(errorMessage);
   }
 
   try {

@@ -18,6 +18,18 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // This is required to make 'async_hooks' resolve correctly.
+  webpack: (config, { webpack, isServer, nextRuntime }) => {
+    if (isServer && nextRuntime === "nodejs") {
+      config.plugins.push(
+        new webpack.BannerPlugin({
+          banner: "var import_async_hooks=require('async_hooks');",
+          raw: true,
+        }),
+      );
+    }
+    return config
+  },
 };
 
 export default nextConfig;
