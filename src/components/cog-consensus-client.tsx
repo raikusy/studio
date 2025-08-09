@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { BrainCircuit, CheckCircle2, Loader2, Play, Square, Undo2, User, Bot, Sparkles } from 'lucide-react';
 import { type GenerateConversationTurnInput } from '@/ai/schemas';
 
-type AppState = 'IDLE' | 'ANALYZING' | 'PLAN_READY' | 'CHATTING' | 'VALIDATING' | 'COMPLETE' | 'STOPPED';
+type AppState = 'IDLE' | 'ANALYZING' | 'PLAN_READY' | 'CHATTING' | 'SOLUTION_READY' | 'VALIDATING' | 'COMPLETE' | 'STOPPED';
 type ConversationTurn = {
   sender: 'Analyst AI' | 'Engineer AI';
   avatar: string;
@@ -73,7 +73,7 @@ export function CogConsensusClient() {
 
     const currentPlan = planRef.current;
     if (!currentPlan || stepIndex >= currentPlan.length) {
-      setAppState('VALIDATING');
+      setAppState('SOLUTION_READY');
       return;
     }
     
@@ -124,20 +124,24 @@ export function CogConsensusClient() {
   }, [appState, isPending]);
 
   useEffect(() => {
-    if (appState === 'VALIDATING' && plan && problem) {
+    if (appState === 'SOLUTION_READY') {
+      const solution = conversationRef.current.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
+      setFinalSolution(solution);
+    }
+  }, [appState]);
+
+  const handleValidateSolution = () => {
+    if (appState === 'SOLUTION_READY' && plan && problem && finalSolution) {
+      setAppState('VALIDATING');
       startTransition(async () => {
         try {
-          const finalConversation = conversationRef.current;
-          const solution = finalConversation.map(turn => `${turn.sender}: ${turn.rawContent}`).join('\n\n');
-          setFinalSolution(solution);
-
-          if (!solution) {
+          if (!finalSolution) {
             toast({ variant: 'destructive', title: 'Validation Failed', description: "The conversation was empty and could not be validated." });
             setAppState('PLAN_READY');
             return;
           }
 
-          const result = await getSolutionFeedback({ finalSolution: solution, problemDescription: problem, stepByStepPlan: plan });
+          const result = await getSolutionFeedback({ finalSolution, problemDescription: problem, stepByStepPlan: plan });
           setFeedback(result.feedback);
           setAppState('COMPLETE');
         } catch (error) {
@@ -146,7 +150,7 @@ export function CogConsensusClient() {
         }
       });
     }
-  }, [appState, plan, problem, toast]);
+  }
 
   const handleProblemSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,9 +240,9 @@ export function CogConsensusClient() {
               {plan?.map((step, index) => (
                 <li key={index} className="flex items-start gap-3 text-sm">
                   <div>
-                    { (appState === 'CHATTING' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
+                    { (appState === 'CHATTING' || appState === 'SOLUTION_READY' || appState === 'VALIDATING' || appState === 'COMPLETE') && index < currentStep && <CheckCircle2 className="h-5 w-5 text-green-500" /> }
                     { appState === 'CHATTING' && index === currentStep && <Loader2 className="h-5 w-5 animate-spin text-accent" /> }
-                    { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep)) && (
+                    { (appState === 'PLAN_READY' || appState === 'STOPPED' || (appState !== 'ANALYZING' && index > currentStep) || (appState==='COMPLETE' && index >= currentStep) || appState === 'SOLUTION_READY') && (
                       <div className={`h-5 w-5 rounded-full flex items-center justify-center bg-muted`}>
                          <span className="text-xs font-bold text-muted-foreground">{index + 1}</span>
                       </div>
@@ -260,6 +264,11 @@ export function CogConsensusClient() {
              {appState === 'CHATTING' ? <><Square/> Stop</> : <><Play/> Resume</>}
            </Button>
          )}
+        {appState === 'SOLUTION_READY' && (
+          <Button onClick={handleValidateSolution} className="w-full" size="lg" disabled={isPending}>
+            {isPending ? <><Loader2 className="animate-spin" /> Validating...</> : <><CheckCircle2 /> Validate Solution</>}
+          </Button>
+        )}
         {(appState === 'COMPLETE') && (
           <Button onClick={handleReset} className="w-full">
             <Undo2 /> Start Over
@@ -270,8 +279,13 @@ export function CogConsensusClient() {
       <div className="lg:col-span-2 space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Collaborative Chat</CardTitle>
-            <CardDescription>Witness the AI models working together in real-time.</CardDescription>
+            <CardTitle>{finalSolution ? 'Final Solution' : 'Collaborative Chat'}</CardTitle>
+            <CardDescription>
+              {finalSolution 
+                ? 'This is the complete solution generated by the AI agents.'
+                : 'Witness the AI models working together in real-time.'
+              }
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <ScrollArea className="h-[400px] w-full pr-4">
@@ -322,3 +336,5 @@ export function CogConsensusClient() {
     </div>
   );
 }
+
+    
