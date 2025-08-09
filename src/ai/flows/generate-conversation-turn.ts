@@ -13,7 +13,6 @@ import {
   GenerateConversationTurnOutputSchema,
   type GenerateConversationTurnOutput,
 } from '@/ai/schemas';
-// import { addConversationTurn } from '@/lib/firebase/firestore';
 
 export async function generateConversationTurn(
   input: GenerateConversationTurnInput
@@ -49,6 +48,7 @@ As the **{{{currentSpeaker}}}**, generate a concise, relevant, and helpful respo
 
 Do not repeat previous points. Your response should directly address the current step and move the conversation forward. Generate only your response.
 `,
+  model: 'googleai/gemini-1.5-flash',
 });
 
 const generateConversationTurnFlow = ai.defineFlow(
@@ -58,21 +58,10 @@ const generateConversationTurnFlow = ai.defineFlow(
     outputSchema: GenerateConversationTurnOutputSchema,
   },
   async (input) => {
-    const {output} = await ai.generate({
-        prompt: prompt.prompt,
-        model: 'googleai/gemini-2.0-flash',
-        input,
-        output: { schema: prompt.output.schema },
-      });
+    const {output} = await prompt(input);
     if (!output) {
       throw new Error("Failed to generate a response from the AI.");
     }
-
-    // await addConversationTurn(input.challengeId, {
-    //   sender: input.currentSpeaker,
-    //   content: output.response,
-    // });
-    
     return output;
   }
 );

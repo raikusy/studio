@@ -39,12 +39,12 @@ export async function getStepByStepPlan(values: GenerateStepByStepPlanInput) {
     return { challengeId };
   } catch (error) {
     console.error("Error in getStepByStepPlan:", error);
-    throw new Error(JSON.stringify(error, Object.getOwnPropertyNames(error)));
+    throw new Error("An unexpected error has occurred from the server");
   }
 }
 
 export async function getSolutionFeedback(values: ValidateSolutionInput) {
-  const validatedFields = ValidateSolution-inputSchema.safeParse(values);
+  const validatedFields = ValidateSolutionInputSchema.safeParse(values);
 
   if (!validatedFields.success) {
     throw new Error("Invalid input for validation.");

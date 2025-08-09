@@ -22,6 +22,7 @@ const prompt = ai.definePrompt({
 Problem Description: {{{problemDescription}}}
 
 Step-by-step plan:`,
+  model: 'googleai/gemini-1.5-flash',
 });
 
 export const generateStepByStepPlanFlow = ai.defineFlow(
@@ -31,12 +32,7 @@ export const generateStepByStepPlanFlow = ai.defineFlow(
     outputSchema: GenerateStepByStepPlanOutputSchema,
   },
   async (input) => {
-    const {output} = await ai.generate({
-      prompt: prompt.prompt,
-      model: 'googleai/gemini-2.0-flash',
-      input,
-      output: { schema: prompt.output.schema },
-    });
+    const {output} = await prompt(input);
     
     if (!output?.plan) {
         throw new Error("Failed to generate a plan.");
