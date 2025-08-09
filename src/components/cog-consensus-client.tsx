@@ -17,6 +17,7 @@ type ConversationTurn = {
   avatar: string;
   avatarHint: string;
   content: React.ReactNode;
+  rawContent: string;
 };
 
 const ROLES = {
@@ -47,26 +48,30 @@ export function CogConsensusClient() {
     if (appState === 'CHATTING' && plan) {
       const runConversation = (stepIndex: number) => {
         if (stepIndex >= plan.length) {
-          const solution = conversation.map(turn => turn.content).join('\n\n');
+          const solution = conversation.map(turn => turn.rawContent).join('\n\n');
           setFinalSolution(solution);
           setAppState('VALIDATING');
           return;
         }
         setCurrentStep(stepIndex);
         conversationTimeout = setTimeout(() => {
-          const analystMessage = {
+          const analystContent = `For step "${plan[stepIndex]}", my analysis suggests we should define the primary components and data flow before implementation. We need to ensure scalability and maintainability.`;
+          const analystMessage: ConversationTurn = {
             sender: ROLES.analyst.name,
             avatar: ROLES.analyst.avatar,
             avatarHint: ROLES.analyst.hint,
             content: <>For step <strong>{`"${plan[stepIndex]}"`}</strong>, my analysis suggests we should define the primary components and data flow before implementation. We need to ensure scalability and maintainability.</>,
+            rawContent: analystContent,
           };
           setConversation(prev => [...prev, analystMessage]);
           conversationTimeout = setTimeout(() => {
-            const engineerMessage = {
+            const engineerContent = `Acknowledged. I will now proceed with the implementation for "${plan[stepIndex]}", focusing on creating a modular and efficient structure as you suggested.`;
+            const engineerMessage: ConversationTurn = {
               sender: ROLES.engineer.name,
               avatar: ROLES.engineer.avatar,
               avatarHint: ROLES.engineer.hint,
               content: <>Acknowledged. I will now proceed with the implementation for <strong>{`"${plan[stepIndex]}"`}</strong>, focusing on creating a modular and efficient structure as you suggested.</>,
+              rawContent: engineerContent,
             };
             setConversation(prev => [...prev, engineerMessage]);
             if (appState === 'CHATTING') runConversation(stepIndex + 1);
